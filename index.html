@@ -284,7 +284,7 @@
         <div class="control-group">
           <label for="logoSelect">Logo in filigrana</label>
           <select id="logoSelect">
-            <option value="pierritecture">pierritecture</option>
+            <option value="pierritecture_testo">pierritecture_testo</option>
             <option value="real_AI">real_AI</option>
             <option value="ParigiConsiglia_quadro">ParigiConsiglia_quadro</option>
             <option value="ParigiConsiglia_scritta">ParigiConsiglia_scritta</option>
@@ -308,34 +308,34 @@
           </div>
         </div>
 
-        <!-- 4. Dimensione Logo -->
+        <!-- 4. Dimensione Logo (default 1/15 = 6.67%) -->
         <div class="control-group">
           <div class="slider-header">
             <label for="sizeSlider">Dimensione logo (rispetto a larghezza)</label>
-            <span id="sizeValue">1/18 (5.6%)</span>
+            <span id="sizeValue">1/15 (6.7%)</span>
           </div>
-          <input type="range" id="sizeSlider" min="2" max="40" step="0.1" value="5.56">
+          <input type="range" id="sizeSlider" min="2" max="40" step="0.01" value="6.6667">
         </div>
 
-        <!-- 5. Margine Orizzontale (X) -->
+        <!-- 5. Margine Orizzontale (X) (default 1/11 = 9.09%) -->
         <div class="control-group">
           <div class="slider-header">
             <label for="marginXSlider">Distanza orizzontale (asse X)</label>
-            <span id="marginXValue">1/12 (8.3%)</span>
+            <span id="marginXValue">1/11 (9.1%)</span>
           </div>
-          <input type="range" id="marginXSlider" min="0" max="30" step="0.1" value="8.33">
+          <input type="range" id="marginXSlider" min="0" max="30" step="0.01" value="9.0909">
         </div>
 
-        <!-- 6. Margine Verticale (Y) -->
+        <!-- 6. Margine Verticale (Y) (sincronizzato in pixel al bordo orizzontale finché non viene mosso) -->
         <div class="control-group">
           <div class="slider-header">
             <label for="marginYSlider">Distanza verticale (asse Y)</label>
-            <span id="marginYValue">1/12 (8.3%)</span>
+            <span id="marginYValue">1/11 (9.1%)</span>
           </div>
-          <input type="range" id="marginYSlider" min="0" max="30" step="0.1" value="8.33">
+          <input type="range" id="marginYSlider" min="0" max="30" step="0.01" value="9.0909">
         </div>
 
-        <!-- 7. Opacità -->
+        <!-- 7. Opacità (default 66%) -->
         <div class="control-group">
           <div class="slider-header">
             <label for="opacitySlider">Opacità logo</label>
