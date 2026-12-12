@@ -1,11 +1,14 @@
-// Configurazione percorso loghi (modifica l'estensione se usi .svg o .webp)
+// Percorsi esatti dei file nella cartella loghi/
 const LOGOS = {
-  pierritecture: 'loghi/pierritecture_scritta.png',
+  pierritecture_testo: 'loghi/pierritecture_testo.png',
   real_AI: 'loghi/real_AI.png',
   ParigiConsiglia_quadro: 'loghi/ParigiConsiglia_quadro.jpg',
   ParigiConsiglia_scritta: 'loghi/ParigiConsiglia_scritta.jpg',
   influoAeC: 'loghi/influoAeC.png'
 };
+
+const DEFAULT_SIZE_PCT = 100 / 15;     // ~6.6667% (1/15)
+const DEFAULT_MARGIN_PCT = 100 / 11;   // ~9.0909% (1/11)
 
 // Elementi DOM
 const imageInput = document.getElementById('imageInput');
@@ -35,6 +38,7 @@ let originalMimeType = 'image/jpeg';
 let originalFileName = 'foto';
 let loadedLogos = {};
 let currentPosition = 'bottom-right';
+let customVerticalMargin = false; // Se false, padY === padX (stessa distanza in pixel dal bordo orizzontale)
 
 // Pre-caricamento loghi
 function preloadLogos() {
@@ -51,21 +55,37 @@ function preloadLogos() {
 }
 
 // Formattazione etichette frazione/percentuale
-function formatFractionLabel(percent) {
+function formatFractionLabel(percent, defaultPct, defaultFractionStr) {
+  if (Math.abs(percent - defaultPct) < 0.02) {
+    return `${defaultFractionStr} (${percent.toFixed(1)}%)`;
+  }
   if (percent <= 0) return '0%';
   const denom = Math.round(100 / percent);
   return `~1/${denom} (${percent.toFixed(1)}%)`;
 }
 
-function updateLabels() {
+function updateLabels(imgW = null, imgH = null) {
   const s = parseFloat(sizeSlider.value);
   const mx = parseFloat(marginXSlider.value);
-  const my = parseFloat(marginYSlider.value);
   const op = parseInt(opacitySlider.value, 10);
 
-  sizeValue.textContent = Math.abs(s - 5.56) < 0.05 ? '1/18 (5.6%)' : formatFractionLabel(s);
-  marginXValue.textContent = Math.abs(mx - 8.33) < 0.05 ? '1/12 (8.3%)' : formatFractionLabel(mx);
-  marginYValue.textContent = Math.abs(my - 8.33) < 0.05 ? '1/12 (8.3%)' : formatFractionLabel(my);
+  sizeValue.textContent = formatFractionLabel(s, DEFAULT_SIZE_PCT, '1/15');
+  marginXValue.textContent = formatFractionLabel(mx, DEFAULT_MARGIN_PCT, '1/11');
+
+  if (!customVerticalMargin) {
+    // Mostra la stessa distanza del margine orizzontale (o la percentuale equivalente sull'altezza se c'è un'immagine)
+    if (imgW && imgH) {
+      const padPx = imgW * (mx / 100);
+      const equivPctOfH = (padPx / imgH) * 100;
+      marginYValue.textContent = `=X (${Math.round(padPx)}px / ${equivPctOfH.toFixed(1)}% H)`;
+    } else {
+      marginYValue.textContent = formatFractionLabel(mx, DEFAULT_MARGIN_PCT, '1/11');
+    }
+  } else {
+    const my = parseFloat(marginYSlider.value);
+    marginYValue.textContent = formatFractionLabel(my, DEFAULT_MARGIN_PCT, '1/11');
+  }
+
   opacityValue.textContent = `${op}%`;
 }
 
@@ -107,22 +127,27 @@ function renderCanvas() {
   ctx.clearRect(0, 0, imgW, imgH);
   ctx.drawImage(baseImage, 0, 0, imgW, imgH);
 
+  updateLabels(imgW, imgH);
+
   const logoKey = logoSelect.value;
   const logoImg = loadedLogos[logoKey];
   if (!logoImg) return;
 
-  // Calcolo dimensioni e margini basati sulla larghezza della foto
   const sizeRatio = parseFloat(sizeSlider.value) / 100;
   const marginXRatio = parseFloat(marginXSlider.value) / 100;
-  const marginYRatio = parseFloat(marginYSlider.value) / 100;
   const opacity = parseInt(opacitySlider.value, 10) / 100;
 
   const logoW = imgW * sizeRatio;
   const aspectRatio = logoImg.naturalHeight / logoImg.naturalWidth;
   const logoH = logoW * aspectRatio;
 
+  // Distanza orizzontale in pixel basata sulla larghezza della foto
   const padX = imgW * marginXRatio;
-  const padY = imgW * marginYRatio; // Distanza calcolata sulla larghezza della foto come richiesto
+
+  // Distanza verticale in pixel: per default identica a padX a prescindere dal rapporto d'aspetto
+  const padY = customVerticalMargin
+    ? imgW * (parseFloat(marginYSlider.value) / 100)
+    : padX;
 
   let x = 0;
   let y = 0;
@@ -154,11 +179,28 @@ function renderCanvas() {
 // Event Listeners controlli
 logoSelect.addEventListener('change', renderCanvas);
 
-[sizeSlider, marginXSlider, marginYSlider, opacitySlider].forEach((slider) => {
-  slider.addEventListener('input', () => {
-    updateLabels();
-    renderCanvas();
-  });
+sizeSlider.addEventListener('input', () => {
+  updateLabels(baseImage?.naturalWidth, baseImage?.naturalHeight);
+  renderCanvas();
+});
+
+marginXSlider.addEventListener('input', () => {
+  if (!customVerticalMargin) {
+    marginYSlider.value = marginXSlider.value;
+  }
+  updateLabels(baseImage?.naturalWidth, baseImage?.naturalHeight);
+  renderCanvas();
+});
+
+marginYSlider.addEventListener('input', () => {
+  customVerticalMargin = true;
+  updateLabels(baseImage?.naturalWidth, baseImage?.naturalHeight);
+  renderCanvas();
+});
+
+opacitySlider.addEventListener('input', () => {
+  updateLabels(baseImage?.naturalWidth, baseImage?.naturalHeight);
+  renderCanvas();
 });
 
 positionGrid.addEventListener('click', (e) => {
@@ -175,14 +217,12 @@ positionGrid.addEventListener('click', (e) => {
 function exportImage(mimeType, quality, suffix) {
   if (!baseImage) return;
 
-  // Mappa estensioni standard
   const extMap = {
     'image/jpeg': 'jpg',
     'image/png': 'png',
     'image/webp': 'webp'
   };
 
-  // Fallback se il browser non supporta l'export diretto di formati particolari (es. HEIC/TIFF)
   const supportedExport = ['image/jpeg', 'image/png', 'image/webp'].includes(mimeType)
     ? mimeType
     : 'image/png';
