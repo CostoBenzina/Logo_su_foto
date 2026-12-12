@@ -1,6 +1,6 @@
 // Configurazione percorso loghi (modifica l'estensione se usi .svg o .webp)
 const LOGOS = {
-  pierritecture: 'loghi/pierritecture.png',
+  pierritecture: 'loghi/pierritecture_scritta.png',
   real_AI: 'loghi/real_AI.png',
   ParigiConsiglia_quadro: 'loghi/ParigiConsiglia_quadro.png',
   ParigiConsiglia_scritta: 'loghi/ParigiConsiglia_scritta.png',
