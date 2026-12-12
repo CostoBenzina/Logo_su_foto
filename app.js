@@ -2,8 +2,8 @@
 const LOGOS = {
   pierritecture: 'loghi/pierritecture_scritta.png',
   real_AI: 'loghi/real_AI.png',
-  ParigiConsiglia_quadro: 'loghi/ParigiConsiglia_quadro.png',
-  ParigiConsiglia_scritta: 'loghi/ParigiConsiglia_scritta.png',
+  ParigiConsiglia_quadro: 'loghi/ParigiConsiglia_quadro.jpg',
+  ParigiConsiglia_scritta: 'loghi/ParigiConsiglia_scritta.jpg',
   influoAeC: 'loghi/influoAeC.png'
 };
 
