@@ -7,8 +7,10 @@ const LOGOS = {
   influoAeC: 'loghi/influoAeC.png'
 };
 
+const DEFAULT_POSITION = 'bottom-right';
 const DEFAULT_SIZE_PCT = 100 / 15;     // ~6.6667% (1/15)
 const DEFAULT_MARGIN_PCT = 100 / 11;   // ~9.0909% (1/11)
+const DEFAULT_OPACITY = 66;
 
 // Elementi DOM
 const imageInput = document.getElementById('imageInput');
@@ -30,6 +32,7 @@ const ctx = previewCanvas.getContext('2d');
 const placeholderText = document.getElementById('placeholderText');
 const dragHint = document.getElementById('dragHint');
 
+const resetValuesBtn = document.getElementById('resetValuesBtn');
 const downloadOriginalBtn = document.getElementById('downloadOriginalBtn');
 const downloadJpgBtn = document.getElementById('downloadJpgBtn');
 
@@ -38,7 +41,7 @@ let baseImage = null;
 let originalMimeType = 'image/jpeg';
 let originalFileName = 'foto';
 let loadedLogos = {};
-let currentPosition = 'bottom-right';
+let currentPosition = DEFAULT_POSITION;
 let customVerticalMargin = false; // Se false, padY === padX (stessa distanza in pixel dal bordo orizzontale)
 
 // Stato trascinamento
@@ -106,8 +109,7 @@ function updateLabels(imgW = null, imgH = null, logoW = null, logoH = null) {
   if (!customVerticalMargin) {
     if (imgW && imgH) {
       const padPx = imgW * (mx / 100);
-      const equivPctOfH = (padPx / imgH) * 100;
-      marginYValue.textContent = `=X (${Math.round(padPx)}px / ${equivPctOfH.toFixed(1)}% H)`;
+      marginYValue.textContent = `=X (${Math.round(padPx)}px)`;
     } else {
       marginYValue.textContent = formatFractionLabel(mx, DEFAULT_MARGIN_PCT, '1/11');
     }
@@ -131,6 +133,22 @@ function setActiveGridButton(pos) {
   positionGrid.querySelectorAll('button').forEach((b) => {
     b.classList.toggle('active', b.dataset.pos === pos);
   });
+}
+
+// Ripristina tutti i valori predefiniti
+function resetAllValues() {
+  customVerticalMargin = false;
+  setActiveGridButton(DEFAULT_POSITION);
+  sizeSlider.value = DEFAULT_SIZE_PCT.toFixed(4);
+  marginXSlider.value = DEFAULT_MARGIN_PCT.toFixed(4);
+  marginYSlider.value = DEFAULT_MARGIN_PCT.toFixed(4);
+  opacitySlider.value = DEFAULT_OPACITY;
+
+  if (baseImage) {
+    renderCanvas();
+  } else {
+    updateLabels();
+  }
 }
 
 // Caricamento immagine utente
@@ -173,6 +191,12 @@ function renderCanvas() {
   ctx.drawImage(baseImage, 0, 0, imgW, imgH);
 
   const logoKey = logoSelect.value;
+  if (logoKey === 'none') {
+    currentLogoBox = { x: 0, y: 0, w: 0, h: 0 };
+    updateLabels(imgW, imgH, 0, 0);
+    return;
+  }
+
   const logoImg = loadedLogos[logoKey];
   if (!logoImg) {
     updateLabels(imgW, imgH);
@@ -199,7 +223,6 @@ function renderCanvas() {
     ? Math.min(maxPadY, imgH * (parseFloat(marginYSlider.value) / 100))
     : Math.min(maxPadY, padX);
 
-  // Mantieni sincronizzato lo slider Y visivamente finché è agganciato a X
   if (!customVerticalMargin) {
     const equivPctY = imgH > 0 ? (padY / imgH) * 100 : 0;
     marginYSlider.value = Math.min(parseFloat(marginYSlider.max), equivPctY).toFixed(2);
@@ -208,7 +231,6 @@ function renderCanvas() {
   let x = 0;
   let y = 0;
 
-  // Calcolo asse X nel quadrante selezionato
   if (currentPosition.includes('left')) {
     x = padX;
   } else if (currentPosition.includes('right')) {
@@ -217,7 +239,6 @@ function renderCanvas() {
     x = (imgW - logoW) / 2;
   }
 
-  // Calcolo asse Y nel quadrante selezionato
   if (currentPosition.includes('top')) {
     y = padY;
   } else if (currentPosition.includes('bottom')) {
@@ -257,19 +278,16 @@ function updatePositionFromCoords(newX, newY) {
   const logoW = currentLogoBox.w;
   const logoH = currentLogoBox.h;
 
-  // Limita l'icona dentro i bordi della foto
   const clampedX = Math.max(0, Math.min(imgW - logoW, newX));
   const clampedY = Math.max(0, Math.min(imgH - logoH, newY));
 
   const centerX = clampedX + logoW / 2;
   const centerY = clampedY + logoH / 2;
 
-  // Determina automaticamente il quadrante angolare in base alla metà della foto
   const horiz = centerX < imgW / 2 ? 'left' : 'right';
   const vert = centerY < imgH / 2 ? 'top' : 'bottom';
   setActiveGridButton(`${vert}-${horiz}`);
 
-  // Calcola le distanze dai bordi del quadrante e aggiorna le barre
   const padX = horiz === 'left' ? clampedX : (imgW - logoW - clampedX);
   const padY = vert === 'top' ? clampedY : (imgH - logoH - clampedY);
 
@@ -295,11 +313,9 @@ previewCanvas.addEventListener('pointerdown', (e) => {
   previewCanvas.setPointerCapture(e.pointerId);
 
   if (insideLogo) {
-    // Afferra il logo nel punto esatto toccato dal dito
     dragOffsetX = pos.x - currentLogoBox.x;
     dragOffsetY = pos.y - currentLogoBox.y;
   } else {
-    // Se tocchi un altro punto della foto, porta lì il centro del logo e inizia a trascinare
     dragOffsetX = currentLogoBox.w / 2;
     dragOffsetY = currentLogoBox.h / 2;
     updatePositionFromCoords(pos.x - dragOffsetX, pos.y - dragOffsetY);
@@ -347,6 +363,8 @@ positionGrid.addEventListener('click', (e) => {
   setActiveGridButton(btn.dataset.pos);
   renderCanvas();
 });
+
+resetValuesBtn.addEventListener('click', resetAllValues);
 
 // Funzione di esportazione
 function exportImage(mimeType, quality, suffix) {
