@@ -11,6 +11,7 @@
   <link rel="apple-touch-icon" href="Icon-icon-192.png">
   <link rel="manifest" href="manifest.json">
   <meta name="theme-color" content="#121212">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Logo su foto">
@@ -38,7 +39,6 @@
       background-color: var(--bg-color);
       color: var(--text-main);
       min-height: 100vh;
-      /* Spazio inferiore per non coprire i controlli finali con la barra fissa in basso */
       padding-bottom: 245px;
     }
 
@@ -484,5 +484,12 @@
   </div>
 
   <script src="app.js"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+      });
+    }
+  </script>
 </body>
 </html>
